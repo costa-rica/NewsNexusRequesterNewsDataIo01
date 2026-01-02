@@ -131,10 +131,26 @@ async function findEndDateToQueryParameters(queryParameters) {
 }
 
 async function runSemanticScorer() {
+  // Validate child process environment variable (required for logging)
+  if (!process.env.NAME_CHILD_PROCESS_SEMANTIC_SCORER) {
+    console.error(
+      'FATAL ERROR: Cannot spawn child process - missing NAME_CHILD_PROCESS_SEMANTIC_SCORER in environment.\n' +
+      'Please add the variable to the .env file.\n' +
+      'Example: NAME_CHILD_PROCESS_SEMANTIC_SCORER=NewsNexusSemanticScorer02'
+    );
+    process.exit(1);
+  }
+
   console.log(
     `Starting child process: ${process.env.PATH_AND_FILENAME_TO_SEMANTIC_SCORER}`
   );
+  console.log(
+    `Child process will use NAME_CHILD_PROCESS_SEMANTIC_SCORER="${process.env.NAME_CHILD_PROCESS_SEMANTIC_SCORER}" for logging`
+  );
+
   return new Promise((resolve, reject) => {
+    // Note: exec() automatically inherits parent's environment variables
+    // including NODE_ENV, PATH_TO_LOGS, LOG_MAX_SIZE, LOG_MAX_FILES, and NAME_CHILD_PROCESS_SEMANTIC_SCORER
     exec(
       `node "${process.env.PATH_AND_FILENAME_TO_SEMANTIC_SCORER}"`,
       (error, stdout, stderr) => {
