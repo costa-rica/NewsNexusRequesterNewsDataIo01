@@ -1,4 +1,5 @@
 require("dotenv").config();
+const logger = require("./modules/logger");
 logger.info("Starting NewsNexusRequesterNewsDataIo01");
 
 // Initialize database models BEFORE importing other modules

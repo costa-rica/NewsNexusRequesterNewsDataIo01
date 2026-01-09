@@ -1,3 +1,4 @@
+const logger = require("./logger");
 const {
   NewsApiRequest,
   NewsArticleAggregatorSource,
