@@ -1,32 +1,84 @@
 const logger = require("./logger");
-const xlsx = require("xlsx");
+const ExcelJS = require("exceljs");
 const fs = require("fs");
 const path = require("path");
 
-function getRequestsParameterArrayFromExcelFile() {
-  // Read the workbook
-  let workbook;
+/**
+ * Helper function to parse Excel date values
+ * Handles both Date objects (from exceljs) and serial numbers (legacy xlsx)
+ */
+function parseExcelDate(value) {
+  if (!value) {
+    return "";
+  }
+
   try {
-    workbook = xlsx.readFile(
+    if (value instanceof Date) {
+      // ExcelJS returns Date objects for date cells
+      if (!isNaN(value.getTime())) {
+        return value.toISOString().split("T")[0];
+      }
+    } else if (typeof value === "number") {
+      // Excel serial number (backward compatibility with xlsx)
+      const date = new Date((value - 25569) * 86400 * 1000);
+      if (!isNaN(date.getTime())) {
+        return date.toISOString().split("T")[0];
+      }
+    } else if (typeof value === "string") {
+      // String date (ISO format or other)
+      const date = new Date(value);
+      if (!isNaN(date.getTime())) {
+        return date.toISOString().split("T")[0];
+      }
+    }
+  } catch (error) {
+    logger.error("Error parsing date:", error);
+  }
+
+  return "";
+}
+
+async function getRequestsParameterArrayFromExcelFile() {
+  // Read the workbook
+  const workbook = new ExcelJS.Workbook();
+
+  try {
+    await workbook.xlsx.readFile(
       process.env.PATH_AND_FILENAME_FOR_QUERY_SPREADSHEET_AUTOMATED
     );
   } catch (error) {
     logger.error(error);
     return [];
   }
-  const firstSheetName = workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[firstSheetName];
 
-  // Convert the worksheet to JSON
-  const jsonData = xlsx.utils.sheet_to_json(worksheet);
+  const worksheet = workbook.worksheets[0];
+
+  // Convert to JSON manually
+  const jsonData = [];
+  const headers = {};
+
+  worksheet.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) {
+      // First row contains headers
+      row.eachCell((cell, colNumber) => {
+        headers[colNumber] = cell.value;
+      });
+    } else {
+      // Data rows
+      const rowData = {};
+      row.eachCell((cell, colNumber) => {
+        const header = headers[colNumber];
+        if (header) {
+          rowData[header] = cell.value;
+        }
+      });
+      jsonData.push(rowData);
+    }
+  });
 
   // Map to array of clean query objects
   const queryObjects = jsonData.map((row) => {
-    const parsedDate = row.startDate
-      ? new Date((row.startDate - 25569) * 86400 * 1000)
-          .toISOString()
-          .split("T")[0]
-      : "";
+    const parsedDate = parseExcelDate(row.startDate);
 
     return {
       id: row.id,
@@ -38,6 +90,7 @@ function getRequestsParameterArrayFromExcelFile() {
       excludeDomainsArrayString: row.excludeDomains || "",
     };
   });
+
   return queryObjects;
 }
 
