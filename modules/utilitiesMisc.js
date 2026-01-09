@@ -25,7 +25,7 @@ async function createArraysOfParametersNeverRequestedAndRequested(
   });
 
   for (const queryObj of queryObjects) {
-    // console.log(queryObj);
+    // logger.info(queryObj);
     const alreadyRequested = existingRequests.find((req) => {
       return (
         req.andString === queryObj.andString &&
@@ -95,7 +95,7 @@ async function checkRequestAndModifyDates(
     if (endDateDateObj > today) {
       endDate = today.toISOString().split("T")[0];
     }
-    console.log(`----> received enddate: ${endDate}`);
+    logger.info(`----> received enddate: ${endDate}`);
     return { adjustedStartDate: startDate, adjustedEndDate: endDate };
   }
 }
@@ -133,18 +133,18 @@ async function findEndDateToQueryParameters(queryParameters) {
 async function runSemanticScorer() {
   // Validate child process environment variable (required for logging)
   if (!process.env.NAME_CHILD_PROCESS_SEMANTIC_SCORER) {
-    console.error(
-      'FATAL ERROR: Cannot spawn child process - missing NAME_CHILD_PROCESS_SEMANTIC_SCORER in environment.\n' +
-      'Please add the variable to the .env file.\n' +
-      'Example: NAME_CHILD_PROCESS_SEMANTIC_SCORER=NewsNexusSemanticScorer02'
+    logger.error(
+      "FATAL ERROR: Cannot spawn child process - missing NAME_CHILD_PROCESS_SEMANTIC_SCORER in environment.\n" +
+        "Please add the variable to the .env file.\n" +
+        "Example: NAME_CHILD_PROCESS_SEMANTIC_SCORER=NewsNexusSemanticScorer02"
     );
     process.exit(1);
   }
 
-  console.log(
+  logger.info(
     `Starting child process: ${process.env.PATH_AND_FILENAME_TO_SEMANTIC_SCORER}`
   );
-  console.log(
+  logger.info(
     `Child process will use NAME_CHILD_PROCESS_SEMANTIC_SCORER="${process.env.NAME_CHILD_PROCESS_SEMANTIC_SCORER}" for logging`
   );
 
@@ -155,25 +155,25 @@ async function runSemanticScorer() {
       `node "${process.env.PATH_AND_FILENAME_TO_SEMANTIC_SCORER}"`,
       (error, stdout, stderr) => {
         if (error) {
-          console.error(`Error executing child process: ${error.message}`);
+          logger.error(`Error executing child process: ${error.message}`);
           return reject(error);
         }
         if (stderr) {
-          console.error(`Child process stderr: ${stderr}`);
+          logger.error(`Child process stderr: ${stderr}`);
         }
-        console.log(`Child process finished`);
+        logger.info(`Child process finished`);
         resolve(stdout);
       }
     );
   })
     .then(() => {
-      console.log(
+      logger.info(
         " [NewsNexusRequesterNewsDataIo01] ✅ NewsNexusSemanticScorer02 has finished."
       );
       process.exit();
     })
     .catch(() => {
-      console.log(
+      logger.info(
         " [NewsNexusRequesterNewsDataIo01] ❌ NewsNexusSemanticScorer02 has finished with error."
       );
       process.exit(1);
@@ -188,13 +188,13 @@ async function runSemanticScorer() {
 //     },
 //     (error, stdout, stderr) => {
 //       if (error) {
-//         console.error(`❌ Failed to start scorer: ${error.message}`);
+//         logger.error(`❌ Failed to start scorer: ${error.message}`);
 //         return;
 //       }
 //       if (stderr) {
-//         console.warn(`⚠️ Scorer stderr: ${stderr}`);
+//         logger.warn(`⚠️ Scorer stderr: ${stderr}`);
 //       }
-//       console.log(
+//       logger.info(
 //         `✅ NewsNexusSemanticScorer02 started via pm2 with --runScorer`
 //       );
 //     }

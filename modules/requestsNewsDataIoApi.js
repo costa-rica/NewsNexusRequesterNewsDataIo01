@@ -49,10 +49,10 @@ async function requester(currentParams, indexMaster) {
   let excludeDomainsObjArray = [];
   let includeDomainsObjArray = [];
 
-  console.log(
+  logger.info(
     `includeDomainsArray [requester] (${includeDomainsArray.length}): ${includeDomainsArray}`
   );
-  console.log(
+  logger.info(
     `excludeDomainsArray [requester] (${excludeDomainsArray.length}): ${excludeDomainsArray}`
   );
 
@@ -91,15 +91,15 @@ async function requester(currentParams, indexMaster) {
       requestWindowInDays
     );
 
-  console.log(`adjustedStartDate: ${adjustedStartDate}`);
-  console.log(`adjustedEndDate: ${adjustedEndDate}`);
+  logger.info(`adjustedStartDate: ${adjustedStartDate}`);
+  logger.info(`adjustedEndDate: ${adjustedEndDate}`);
 
   // Step 3: make the request
   let requestResponseData = null;
   let newsApiRequestObj = null;
 
   if (adjustedStartDate === adjustedEndDate) {
-    console.log(`No request needed for ${requestParametersObject.andString}`);
+    logger.info(`No request needed for ${requestParametersObject.andString}`);
     return adjustedEndDate;
   }
 
@@ -116,26 +116,26 @@ async function requester(currentParams, indexMaster) {
       indexMaster
     ));
   } catch (error) {
-    console.error(
+    logger.error(
       `Error during ${process.env.NAME_OF_ORG_REQUESTING_FROM} API request:`,
       error
     );
     return; // prevent proceeding to storeGNewsArticles if request failed
   }
 
-  // console.log(
+  // logger.info(
   //   "-----> [in requester after makeNewsApiRequestDetailed] newsApiRequestObj ",
   //   newsApiRequestObj
   // );
   // Step 4: store the articles
   if (!requestResponseData?.results) {
-    console.log(
+    logger.info(
       `No articles received from ${process.env.NAME_OF_ORG_REQUESTING_FROM} request response`
     );
   } else {
     // Store articles and update NewsApiRequest
     await storeNewsApiArticles(requestResponseData, newsApiRequestObj);
-    console.log(`completed NewsApiRequest.id: ${newsApiRequestObj.id}`);
+    logger.info(`completed NewsApiRequest.id: ${newsApiRequestObj.id}`);
   }
 
   // return "2025-05-03";
@@ -154,14 +154,14 @@ async function makeNewsDataIoRequest(
   excludeWebsiteDomainObjArray = [],
   indexMaster
 ) {
-  // console.log(`keywordsAnd: ${keywordsAnd}, ${typeof keywordsAnd}`);
-  // console.log(`keywordsOr: ${keywordsOr}, ${typeof keywordsOr}`);
-  // console.log(`keywordsNot: ${keywordsNot}, ${typeof keywordsNot}`);
+  // logger.info(`keywordsAnd: ${keywordsAnd}, ${typeof keywordsAnd}`);
+  // logger.info(`keywordsOr: ${keywordsOr}, ${typeof keywordsOr}`);
+  // logger.info(`keywordsNot: ${keywordsNot}, ${typeof keywordsNot}`);
 
-  // console.log(
+  // logger.info(
   //   `---> includeWebsiteDomainObjArray: ${includeWebsiteDomainObjArray}, ${typeof includeWebsiteDomainObjArray}`
   // );
-  // console.log(
+  // logger.info(
   //   `---> excludeWebsiteDomainObjArray: ${JSON.stringify(
   //     excludeWebsiteDomainObjArray
   //   )}, ${typeof excludeWebsiteDomainObjArray}`
@@ -177,13 +177,13 @@ async function makeNewsDataIoRequest(
 
   let includeSourcesArray;
   let excludeSourcesArray;
-  // console.log(`includeWebsiteDomainObjArray: ${includeWebsiteDomainObjArray}`);
-  // console.log(`excludeWebsiteDomainObjArray: ${excludeWebsiteDomainObjArray}`);
+  // logger.info(`includeWebsiteDomainObjArray: ${includeWebsiteDomainObjArray}`);
+  // logger.info(`excludeWebsiteDomainObjArray: ${excludeWebsiteDomainObjArray}`);
 
   if (includeWebsiteDomainObjArray.length === 0) {
     includeSourcesArray = null;
   } else {
-    console.log("THIS SHOULD NOT FIRE");
+    logger.info("THIS SHOULD NOT FIRE");
     includeSourcesArray = includeWebsiteDomainObjArray
       .splice(0, 4)
       .map((obj) => obj.name);
@@ -214,9 +214,9 @@ async function makeNewsDataIoRequest(
 
   // const startDateTest = new Date(startDate);
 
-  // console.log("-------");
-  // console.log(`startDate: ${startDate} ${typeof startDate}`);
-  // console.log("-------");
+  // logger.info("-------");
+  // logger.info(`startDate: ${startDate} ${typeof startDate}`);
+  // logger.info("-------");
   let queryParams = [];
 
   if (includeSourcesArray && includeSourcesArray.length > 0) {
@@ -254,13 +254,13 @@ async function makeNewsDataIoRequest(
   queryParams.push(`excludecategory=entertainment,politics,world`);
 
   const requestUrl = `${source.url}latest?${queryParams.join("&")}`;
-  // console.log("- [makeNewsApiRequestDetailed] requestUrl", requestUrl);
+  // logger.info("- [makeNewsApiRequestDetailed] requestUrl", requestUrl);
   let status = "success";
   let requestResponseData = null;
   // let newsApiRequest = null;
   let newsApiRequestObj = null;
 
-  console.log("requestUrl: ", requestUrl);
+  logger.info("requestUrl: ", requestUrl);
 
   if (process.env.ACTIVATE_API_REQUESTS_TO_OUTSIDE_SOURCES === "true") {
     const response = await fetch(requestUrl);
@@ -268,7 +268,7 @@ async function makeNewsDataIoRequest(
 
     if (requestResponseData.status === "error") {
       status = "error";
-      // console.log(" #1 writeResponseDataFromNewsAggregator");
+      // logger.info(" #1 writeResponseDataFromNewsAggregator");
       writeResponseDataFromNewsAggregator(
         source.id,
         { id: `failed_indexMaster${indexMaster}`, url: requestUrl },
@@ -282,7 +282,7 @@ async function makeNewsDataIoRequest(
         requestResponseData.results?.code === "RateLimitExceeded" ||
         requestResponseData.results?.message?.includes("Rate limit exceeded")
       ) {
-        console.log(
+        logger.info(
           `--> ⛔ Ending process: rate limited by ${process.env.NAME_OF_ORG_REQUESTING_FROM}`
         );
         await runSemanticScorer();
@@ -322,7 +322,7 @@ async function makeNewsDataIoRequest(
     newsApiRequestObj = requestUrl;
   }
 
-  // console.log(
+  // logger.info(
   //   "-----> [in makeNewsApiRequestDetailed] newsApiRequestObj ",
   //   newsApiRequestObj
   // );
@@ -331,7 +331,7 @@ async function makeNewsDataIoRequest(
 }
 
 async function storeNewsApiArticles(requestResponseData, newsApiRequest) {
-  // console.log("-----> newsApiRequest ", newsApiRequest);
+  // logger.info("-----> newsApiRequest ", newsApiRequest);
 
   // leverages the hasOne association from the NewsArticleAggregatorSource model
   const newsApiSource = await NewsArticleAggregatorSource.findOne({
@@ -377,7 +377,7 @@ async function storeNewsApiArticles(requestResponseData, newsApiRequest) {
     await newsApiRequest.update({
       countOfArticlesSavedToDbFromRequest: countOfArticlesSavedToDbFromRequest,
     });
-    // console.log(" #2 writeResponseDataFromNewsAggregator");
+    // logger.info(" #2 writeResponseDataFromNewsAggregator");
     writeResponseDataFromNewsAggregator(
       newsApiSource.id,
       newsApiRequest,
@@ -386,9 +386,9 @@ async function storeNewsApiArticles(requestResponseData, newsApiRequest) {
       // newsApiRequest.url
     );
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     requestResponseData.error = error;
-    // console.log(" #3 writeResponseDataFromNewsAggregator");
+    // logger.info(" #3 writeResponseDataFromNewsAggregator");
     writeResponseDataFromNewsAggregator(
       newsApiSource.id,
       newsApiRequest,
@@ -407,7 +407,7 @@ async function handleErrorNewsDataIoRequest(requestResponseData) {
       "The domain you provided does not exist"
     )
   ) {
-    console.log(
+    logger.info(
       "- [makeNewsDataIoRequest] invalid domain: ",
       requestResponseData.results?.message?.[0]?.invalid_domain
     );
@@ -422,11 +422,11 @@ async function handleErrorNewsDataIoRequest(requestResponseData) {
       }
     );
   } else {
-    console.log("Correctly handled invalid_domain with no message 🤩");
+    logger.info("Correctly handled invalid_domain with no message 🤩");
   }
 
   if (requestResponseData.results.message[0]?.suggestion) {
-    console.log(
+    logger.info(
       "- [makeNewsDataIoRequest] suggestion: ",
       requestResponseData.results.message[0].suggestion
     );
@@ -435,7 +435,7 @@ async function handleErrorNewsDataIoRequest(requestResponseData) {
       const suggestions = msg.suggestion;
 
       if (invalidDomain) {
-        console.log(
+        logger.info(
           "- [makeNewsDataIoRequest] Archiving invalid domain:",
           invalidDomain
         );
@@ -451,12 +451,12 @@ async function handleErrorNewsDataIoRequest(requestResponseData) {
             const websiteDomain = await WebsiteDomain.create({
               name: suggestion,
             });
-            console.log(
+            logger.info(
               "- [makeNewsDataIoRequest] Added suggestion:",
               websiteDomain.name
             );
           } catch (err) {
-            console.warn(
+            logger.warn(
               `⚠️ Failed to add suggestion ${suggestion}:`,
               err.message
             );
